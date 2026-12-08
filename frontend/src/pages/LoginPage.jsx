@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import apiClient from '../api/client';
 import { useAuth } from '../context/useAuth';
 
 function LoginPage() {
@@ -8,11 +9,12 @@ function LoginPage() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -26,13 +28,34 @@ function LoginPage() {
       return;
     }
 
-    // Task 1 local session initialization (wired to Express API in Task 2)
-    login({
-      customer: { name: name.trim() || email.split('@')[0], email: email.trim(), role: 'customer' },
-      token: 'demo-token',
-      role: 'customer',
-    });
-    navigate('/my-parcels');
+    setSubmitting(true);
+    try {
+      const endpoint = mode === 'login' ? '/auth/login' : '/auth/register';
+      const payload =
+        mode === 'login'
+          ? { email: email.trim(), password }
+          : { name: name.trim(), email: email.trim(), phone: phone.trim(), password };
+
+      const { data } = await apiClient.post(endpoint, payload);
+
+      login({
+        customer: data.customer,
+        token: data.token,
+        role: data.customer?.role || 'customer',
+      });
+
+      if (data.customer?.role === 'agent') {
+        navigate('/agent');
+      } else {
+        navigate('/my-parcels');
+      }
+    } catch (err) {
+      const message =
+        err.response?.data?.message || 'Authentication failed. Please check your credentials.';
+      setError(message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -135,8 +158,19 @@ function LoginPage() {
           />
         </div>
 
-        <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-          {mode === 'login' ? 'Sign In' : 'Create Account'}
+        <button
+          type="submit"
+          className="btn btn-primary"
+          style={{ width: '100%' }}
+          disabled={submitting}
+        >
+          {submitting
+            ? mode === 'login'
+              ? 'Signing in...'
+              : 'Creating account...'
+            : mode === 'login'
+              ? 'Sign In'
+              : 'Create Account'}
         </button>
       </form>
     </section>
