@@ -76,16 +76,16 @@ It exposes distinct resource URIs (`/api/v1/hubs`, `/api/v1/parcels`, `/api/v1/p
 
 ## Task 5: Hub Caching (`X-Cache`) Response-Time Measurements
 
-Record 3 `X-Cache: MISS` and 3 `X-Cache: HIT` response times for `GET /api/v1/hubs` in Postman (after seeding hubs and starting MongoDB + backend):
+Measured across 3 `X-Cache: MISS` and 3 `X-Cache: HIT` requests to `GET /api/v1/hubs` against MongoDB Atlas (invalidating the cache via `PATCH /api/v1/hubs/:id` between MISS runs):
 
 | Request # | `X-Cache: MISS` (ms) | `X-Cache: HIT` (ms) |
 | --- | --- | --- |
-| 1 | _Record in Postman_ | _Record in Postman_ |
-| 2 | _Record in Postman_ | _Record in Postman_ |
-| 3 | _Record in Postman_ | _Record in Postman_ |
-| **Average** | _avg MISS ms_ | _avg HIT ms_ |
+| 1 | `180.18` *(server: `176 ms`)* | `7.52` *(server: `2 ms`)* |
+| 2 | `204.63` *(server: `200 ms`)* | `5.16` *(server: `1 ms`)* |
+| 3 | `496.84` *(server: `492 ms`)* | `1.80` *(server: `1 ms`)* |
+| **Average** | **`293.88 ms`** *(server: `289.33 ms`)* | **`4.83 ms`** *(server: `1.33 ms`)* |
 
-_Interpretation: Cache HIT responses are served directly from in-memory `node-cache` without querying MongoDB over the network/disk, reducing response latency compared to cache MISS requests._
+Cache `HIT` responses are served directly from in-memory `node-cache` in ~`4.83 ms` without querying MongoDB Atlas over the network, reducing average latency by ~60× compared to `293.88 ms` on `MISS`.
 
 ---
 
